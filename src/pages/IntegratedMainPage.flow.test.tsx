@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDemoAnalysis, resetDemoSession } from "../fixtures/demo";
+import LandingHeader from "../components/welcome/LandingHeader";
+import { getDemoAnalysis, makeDemoConfirmation, resetDemoSession } from "../fixtures/demo";
 import IntegratedMainPage from "./IntegratedMainPage";
 import * as incidentApi from "../api/incidents";
 
@@ -13,6 +14,28 @@ vi.mock("../api/config", () => ({
 describe("전화 신고에서 현장 확인까지", () => {
   beforeEach(() => resetDemoSession());
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it("샘플 신고 링크는 소방서 선택 없이 검토 대기 전사를 열고 승인된 수정문으로 분석한다", async () => {
+    makeDemoConfirmation("INCIDENT", "7647-01-0");
+    makeDemoConfirmation("FACILITY", "7681-52-9");
+    const analyze = vi.spyOn(incidentApi, "analyzeIncident");
+    render(<MemoryRouter><Routes>
+      <Route path="/" element={<LandingHeader />} />
+      <Route path="/main" element={<IntegratedMainPage />} />
+    </Routes></MemoryRouter>);
+    fireEvent.click(screen.getByRole("link", { name: "샘플 신고 열기" }));
+    expect(screen.getByAltText("케미체크119 화학재난대응지원시스템")).toHaveAttribute("src", `${import.meta.env.BASE_URL}images/logonavy.jpg`);
+    const text = screen.getByRole("textbox", { name: "최종 전사 확인" });
+    expect((text as HTMLTextAreaElement).value).toContain("탱크 주변");
+    expect(screen.queryByRole("button", { name: "사고 분석" })).not.toBeInTheDocument();
+    fireEvent.change(text, { target: { value: "탱크 서쪽에서 연기가 보입니다." } });
+    fireEvent.click(screen.getByRole("button", { name: "이 내용으로 승인" }));
+    expect(screen.getByRole("textbox", { name: "승인된 신고 내용" })).toHaveValue("탱크 서쪽에서 연기가 보입니다.");
+    fireEvent.click(screen.getByRole("button", { name: "사고 분석" }));
+    await screen.findByRole("button", { name: "사고물질 합성 확인" });
+    expect(analyze).toHaveBeenCalledWith(expect.objectContaining({ text: "탱크 서쪽에서 연기가 보입니다.", phoneTranscriptRevision: 1 }));
+    expect(screen.getByRole("status")).toHaveTextContent("합성 확인 0/2");
+  });
 
   it("최종 전사 승인과 두 CAS 확인을 거치고, 다음 통화에는 이전 결과를 넘기지 않는다", async () => {
     render(<MemoryRouter><IntegratedMainPage /></MemoryRouter>);

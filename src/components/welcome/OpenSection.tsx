@@ -4,7 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, MapPin, PhoneCall, ShieldCheck } from "lucide-react";
 import { stationData } from "./StartSection";
 import LandingHeader from "./LandingHeader";
-import { PHONE_ENTRY } from "./phoneEntry";
+import { PHONE_ENTRY, SAMPLE_REPORT_PATH } from "./phoneEntry";
+import { apiConfig } from "../../api/config";
 import "../../styles/welcome.css";
 import "../../styles/home-entry.css";
 
@@ -45,16 +46,21 @@ export default function OpenSection() {
           <div className="hero-mvp-head"><span><i aria-hidden="true" /> INCIDENT BRIEF / FIELD OPS</span><b>PREVIEW</b></div>
           <div className="hero-mvp-location"><MapPin size={16} aria-hidden="true" />신고 접수 · 현장 위치 확인 전<strong>분석 전</strong></div>
           <div className="mvp-entry-card">
-            <section className="phone-entry-accent" aria-label="시범 신고 전화">
+            <section className="phone-entry-accent" aria-label={apiConfig.demoEnabled ? "샘플 신고" : "시범 신고 전화"}>
               <div className="mvp-entry-phone">
                 <span><PhoneCall size={20} aria-hidden="true" /></span>
-                <div className="phone-entry-number"><small>전화 신고</small><strong>{PHONE_ENTRY.display}</strong><em>시범 전화 신고 · 확인 후 분석</em></div>
-                <a href={PHONE_ENTRY.href} aria-label={`전화로 체험하기 ${PHONE_ENTRY.display}`} aria-describedby="phone-entry-disclaimer">전화하기 <ArrowRight size={14} aria-hidden="true" /></a>
+                {apiConfig.demoEnabled ? <>
+                  <div className="phone-entry-number"><small>합성 신고</small><strong>탱크 주변 연기 신고</strong><em>통화 전사 검토 대기</em></div>
+                  <Link to={SAMPLE_REPORT_PATH} aria-describedby="phone-entry-disclaimer">샘플 신고 열기 <ArrowRight size={14} aria-hidden="true" /></Link>
+                </> : <>
+                  <div className="phone-entry-number"><small>전화 신고</small><strong>{PHONE_ENTRY.display}</strong><em>시범 전화 신고 · 확인 후 분석</em></div>
+                  <a href={PHONE_ENTRY.href} aria-label={`전화로 체험하기 ${PHONE_ENTRY.display}`} aria-describedby="phone-entry-disclaimer">전화하기 <ArrowRight size={14} aria-hidden="true" /></a>
+                </>}
               </div>
             </section>
             <p className="phone-entry-disclaimer" id="phone-entry-disclaimer">
               <strong>실제 긴급 신고는 119로 해주세요.</strong>
-              <span>시범 서비스</span>
+              <span>{apiConfig.demoEnabled ? "합성 데이터 시연" : "시범 서비스"}</span>
             </p>
             <div className="mvp-entry-divider" />
             <section className="home-entry-station" id="station-entry" aria-labelledby="station-entry-title">

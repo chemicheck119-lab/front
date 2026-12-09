@@ -4,6 +4,7 @@ import type {
   MapContext,
   MaterialDiscoveryResponse,
   MovementUpdateResponse,
+  PhoneTranscriptEvent,
   RecordDetailResponse,
   RecordSaveResponse,
   RecordSummary,
@@ -228,6 +229,28 @@ export function getDemoAnalysis(incidentId = DEMO_INCIDENT_ID): IncidentAnalysis
     };
   }
   return response;
+}
+
+export function makeDemoPhoneTranscript(incidentId: string, status: "INTERIM" | "FINAL_PENDING_REVIEW"): PhoneTranscriptEvent {
+  const isFinal = status === "FINAL_PENDING_REVIEW";
+  const transcriptId = isFinal ? "TRX-PUBLIC-SYNTHETIC-FINAL" : "TRX-PUBLIC-SYNTHETIC";
+  return {
+    eventId: `${transcriptId}:r0`,
+    incidentId,
+    transcriptId,
+    callId: "CALL-PUBLIC-SYNTHETIC",
+    text: isFinal
+      ? "탱크 주변에서 자극적인 냄새와 흰 연기가 보이며 작업자 한 명이 어지러움을 호소합니다."
+      : "탱크 주변에서 자극적인 냄새가 나고 흰 연기가 보입니다.",
+    language: "ko",
+    isFinal,
+    reviewStatus: status,
+    revision: 0,
+    segmentIndex: isFinal ? 2 : 1,
+    reviewedBy: null,
+    reviewedAt: null,
+    receivedAt: new Date().toISOString(),
+  };
 }
 
 export function resetDemoSession() {

@@ -9,7 +9,7 @@ import { receiveContestIncident } from "../api/intake";
 import { createPhoneSession, getPhoneSession, renewPhoneSession, cancelPhoneSession, reviewPhoneTranscript, subscribeToPhoneTranscripts } from "../api/phone";
 import { apiConfig, runtimeDataMode } from "../api/config";
 import type { IncidentAnalysisResponse, MaterialCandidate, PhoneSessionResponse, PhoneTranscriptEvent, SessionContextResponse } from "../api/contracts";
-import { resetDemoSession } from "../fixtures/demo";
+import { makeDemoPhoneTranscript, resetDemoSession } from "../fixtures/demo";
 import { ResponderBrief, type ConfirmedMaterials } from "../features/incident/ResponderBrief";
 import { FieldToolsPanel, type DispatchPreview, type DispatchStreamStatus, type FieldRecordMessage } from "../features/field-tools/FieldToolsPanel";
 import { MessageComposer } from "../features/composer/MessageComposer";
@@ -40,15 +40,20 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
   const navigate = useNavigate();
   const region = location.state?.region ?? "지역 미선택";
   const station = session?.stationDisplayName ?? location.state?.station ?? "소방서 미선택";
-  const requestedPhoneIncident = new URLSearchParams(location.search).get("phoneIncident");
+  const searchParams = new URLSearchParams(location.search);
+  const openSample = apiConfig.demoEnabled && searchParams.get("sample") === "report";
+  const [phoneTranscript, setPhoneTranscript] = useState<PhoneTranscriptEvent | null>(() => openSample
+    ? makeDemoPhoneTranscript(`INC-PUBLIC-PHONE-${Date.now()}`, "FINAL_PENDING_REVIEW")
+    : null);
+  const requestedPhoneIncident = searchParams.get("phoneIncident");
   // This is only a recovery locator, never proof of access or reviewed content.
   // The authenticated backend authorizes and replays the persisted transcript.
   const recoveredPhoneIncident = requestedPhoneIncident && /^INC-PHONE-[A-Za-z0-9-]{1,100}$/.test(requestedPhoneIncident)
     ? requestedPhoneIncident : null;
-  const incidentId = recoveredPhoneIncident ?? location.state?.incidentId ?? (apiConfig.demoEnabled ? "INC-PUBLIC-DEMO-001" : null);
+  const incidentId = phoneTranscript?.incidentId ?? recoveredPhoneIncident ?? location.state?.incidentId ?? (apiConfig.demoEnabled ? "INC-PUBLIC-DEMO-001" : null);
   const [currentIncidentId, setCurrentIncidentId] = useState<string | null>(incidentId);
   const [analysis, setAnalysis] = useState<IncidentAnalysisResponse | null>(null);
-  const [incidentText, setIncidentText] = useState("");
+  const [incidentText, setIncidentText] = useState(phoneTranscript?.text ?? "");
   const [substanceQuery, setSubstanceQuery] = useState("");
   const [substanceResult, setSubstanceResult] = useState<Awaited<ReturnType<typeof discoverSubstances>> | null>(null);
   const [busy, setBusy] = useState<"analysis" | "substance" | "confirmation" | null>(null);
@@ -65,8 +70,7 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
   const [dispatchStatus, setDispatchStatus] = useState<DispatchStreamStatus>("IDLE");
   const [dispatchPreview, setDispatchPreview] = useState<DispatchPreview | null>(null);
   const [dispatchAccepted, setDispatchAccepted] = useState(false);
-  const [phoneTranscript, setPhoneTranscript] = useState<PhoneTranscriptEvent | null>(null);
-  const [phoneReviewText, setPhoneReviewText] = useState("");
+  const [phoneReviewText, setPhoneReviewText] = useState(phoneTranscript?.text ?? "");
   const [phoneStreamError, setPhoneStreamError] = useState(false);
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [phoneSession, setPhoneSession] = useState<PhoneSessionResponse | null>(null);
@@ -92,6 +96,10 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
     : phoneSession?.status === "EXPIRED" || (phoneWaiting && !phoneLeaseValid) ? "대기 만료 · 다시 준비"
     : phoneLeaseValid ? "전화 접수 대기 중"
     : "접수 준비 필요";
+
+  useEffect(() => {
+    if (openSample) resetDemoSession();
+  }, [openSample]);
 
   useEffect(() => {
     if (isSynthetic || !session || !currentIncidentId?.startsWith("INC-PHONE-")) return;
@@ -159,7 +167,7 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
 
   const dispatchContact = useMemo(() => ({
     name: "케미체크119 상황실",
-    phone: apiConfig.dispatchCenterPhone || (apiConfig.demoEnabled ? "070-5276-7681" : ""),
+    phone: apiConfig.demoEnabled ? "" : (apiConfig.dispatchCenterPhone || ""),
   }), []);
 
   async function handleConnectDispatch() {
@@ -229,21 +237,7 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
         resetDemoSession();
         const syntheticIncidentId = `INC-PUBLIC-PHONE-${Date.now()}`;
         setCurrentIncidentId(syntheticIncidentId);
-        setPhoneTranscript({
-          eventId: "TRX-PUBLIC-SYNTHETIC:r0",
-          incidentId: syntheticIncidentId,
-          transcriptId: "TRX-PUBLIC-SYNTHETIC",
-          callId: "CALL-PUBLIC-SYNTHETIC",
-          text: "탱크 주변에서 자극적인 냄새가 나고 흰 연기가 보입니다.",
-          language: "ko",
-          isFinal: false,
-          reviewStatus: "INTERIM",
-          revision: 0,
-          segmentIndex: 1,
-          reviewedBy: null,
-          reviewedAt: null,
-          receivedAt: new Date().toISOString(),
-        });
+        setPhoneTranscript(makeDemoPhoneTranscript(syntheticIncidentId, "INTERIM"));
         setPhoneStreamError(false);
         return;
       }
@@ -274,16 +268,7 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
 
   function handleSyntheticCallEnd() {
     if (!isSynthetic || !currentIncidentId || phoneTranscript?.reviewStatus !== "INTERIM") return;
-    const finalEvent: PhoneTranscriptEvent = {
-      ...phoneTranscript,
-      eventId: "TRX-PUBLIC-SYNTHETIC-FINAL:r0",
-      transcriptId: "TRX-PUBLIC-SYNTHETIC-FINAL",
-      text: "탱크 주변에서 자극적인 냄새와 흰 연기가 보이며 작업자 한 명이 어지러움을 호소합니다.",
-      isFinal: true,
-      reviewStatus: "FINAL_PENDING_REVIEW",
-      segmentIndex: 2,
-      receivedAt: new Date().toISOString(),
-    };
+    const finalEvent = makeDemoPhoneTranscript(currentIncidentId, "FINAL_PENDING_REVIEW");
     setPhoneTranscript(finalEvent);
     setPhoneReviewText(finalEvent.text);
     setIncidentText(finalEvent.text);
@@ -491,7 +476,7 @@ export default function IntegratedMainPage({ session = null }: { session?: Sessi
     <div className="main-page classic-workspace">
       <header className="main-header">
         <div className="main-header-left">
-          <button type="button" className="main-logo classic-home" onClick={() => navigate("/")}><img src="/images/logonavy.jpg" alt="케미체크119 화학재난대응지원시스템" /></button>
+          <button type="button" className="main-logo classic-home" onClick={() => navigate("/")}><img src={`${import.meta.env.BASE_URL}images/logonavy.jpg`} alt="케미체크119 화학재난대응지원시스템" /></button>
           <div className="header-divider" />
           <div className="station-badge">{region} {station}</div>
           <span className="classic-environment">{isSynthetic ? "공개 합성 시연 · 실운영 아님" : runtimeDataMode === "LIVE_API" ? "서버 연동" : "연결 설정 필요"}</span>

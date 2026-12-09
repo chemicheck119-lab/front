@@ -67,6 +67,13 @@ describe("실통화 전사 복원", () => {
     await waitFor(() => expect(screen.getByLabelText("주소")).toHaveTextContent("phoneIncident=INC-PHONE-new"));
   });
 
+  it("운영 모드에서는 샘플 링크로 합성 전사를 열지 않는다", () => {
+    renderPage("/main?sample=report");
+    expect(screen.queryByRole("textbox", { name: "최종 전사 확인" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전화 접수 준비" })).toBeEnabled();
+    expect(subscribeToPhoneTranscripts).not.toHaveBeenCalled();
+  });
+
   it("유효하지 않은 복원 주소로는 구독하지 않는다", () => {
     renderPage("/main?phoneIncident=not-a-phone-incident");
     expect(subscribeToPhoneTranscripts).not.toHaveBeenCalled();

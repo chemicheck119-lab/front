@@ -9,6 +9,7 @@
     "dev": "vite",
     "dev:demo": "vite --mode demo",
     "build:demo": "vite build --mode demo",
+    "build:pages": "vite build --mode demo --base /front/ --outDir dist/pages --emptyOutDir && node scripts/prepare-pages-build.mjs",
     "build:staging": "vite build --mode staging",
     "build:hosting": "vite build --mode staging --outDir dist/hosting --emptyOutDir",
     "build:sites:demo": "node scripts/prepare-sites-build.mjs --clean && vite build --mode demo --outDir dist/client --emptyOutDir && node scripts/prepare-sites-build.mjs",

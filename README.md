@@ -2,6 +2,8 @@
 
 상황실 담당자가 전화 전사를 검토하고 현장 대원이 물질 후보별 공식 자료를 찾아보는 React 대시보드
 
+[샘플 신고 데모](https://chemicheck119-lab.github.io/front/)　첫 화면에서 샘플 신고를 열어 합성 전사 수정부터 승인까지 체험
+
 ## 아키텍처
 
 ![전화 전사 검토부터 현장 물질 확인을 거쳐 대응 기록을 남기는 과정](docs/architecture/repository.png)
