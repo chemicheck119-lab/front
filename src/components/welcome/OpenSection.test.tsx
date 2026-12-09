@@ -2,8 +2,11 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WelcomePage from "../../pages/WelcomePage";
-import { PHONE_ENTRY } from "./phoneEntry";
+import { PHONE_ENTRY, SAMPLE_REPORT_PATH } from "./phoneEntry";
+import { apiConfig } from "../../api/config";
 import type { HTMLAttributes } from "react";
+
+vi.mock("../../api/config", () => ({ apiConfig: { demoEnabled: false } }));
 
 const motionPreference = vi.hoisted(() => ({ reduced: false }));
 vi.mock("framer-motion", () => ({
@@ -19,6 +22,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   motionPreference.reduced = false;
+  apiConfig.demoEnabled = false;
 });
 
 function Destination() {
@@ -49,6 +53,16 @@ describe("전화 중심 메인페이지", () => {
     for (const link of screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("tel:"))) {
       expect(link).toHaveAttribute("href", PHONE_ENTRY.href);
     }
+  });
+
+  it("합성 모드에서 전화 연결을 샘플 전사 링크로 바꾼다", () => {
+    apiConfig.demoEnabled = true;
+    const { container } = renderHome();
+    const links = screen.getAllByRole("link", { name: "샘플 신고 열기" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", SAMPLE_REPORT_PATH);
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.queryByText(PHONE_ENTRY.display)).not.toBeInTheDocument();
   });
 
   it("브리프 제목·본문을 별도 블록으로 제공하고 중복 설명을 늘리지 않는다", () => {

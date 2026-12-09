@@ -1,0 +1,10 @@
+{
+  "home": "/",
+  "onboarding": "/onboarding",
+  "main": "/main",
+  "workspace": "/workspace",
+  "records": "/records",
+  "features": "/features",
+  "publicData": "/public-data",
+  "trends": "/trends"
+}

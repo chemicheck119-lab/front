@@ -234,7 +234,7 @@ export default function StartSection() {
         <div className="login-card">
           <div className="login-logo">
             <img
-              src="/images/logowhite.jpg"
+              src={`${import.meta.env.BASE_URL}images/logowhite.jpg`}
               alt="케미체크119 화학재난대응지원시스템"
             />
           </div>

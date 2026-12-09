@@ -220,7 +220,7 @@ export default function OnboardingTour({
           {isFirst && (
             <div className="onboarding-logo">
               <img
-                src="/images/logowhite.jpg"
+                src={`${import.meta.env.BASE_URL}images/logowhite.jpg`}
               />
             </div>
           )}

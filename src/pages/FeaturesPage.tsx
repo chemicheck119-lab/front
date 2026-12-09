@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { ArrowRight, BookOpenCheck, Check, ClipboardCheck, FileAudio, FileText, MapPin, ShieldCheck } from "lucide-react";
 import LandingHeader from "../components/welcome/LandingHeader";
 import ProofStrip from "../components/welcome/ProofStrip";
@@ -59,7 +60,7 @@ export default function FeaturesPage() {
           </article>
         ))}
       </section>
-      <section className="product-cta"><p className="product-kicker">READY FOR THE FIELD</p><h2>현장 대응 화면에서 직접 시작해보세요.</h2><a className="open-cta" href="/onboarding">대응 화면 열기 <ArrowRight size={15} /></a></section>
+      <section className="product-cta"><p className="product-kicker">READY FOR THE FIELD</p><h2>현장 대응 화면에서 직접 시작해보세요.</h2><Link className="open-cta" to="/onboarding">대응 화면 열기 <ArrowRight size={15} /></Link></section>
     </main>
   );
 }

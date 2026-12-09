@@ -206,7 +206,7 @@ export default function MainPage() {
         <div className="main-header-left">
           <div className="main-logo">
             <img
-              src="/images/logonavy.jpg"
+              src={`${import.meta.env.BASE_URL}images/logonavy.jpg`}
               alt="케미체크119 화학재난대응지원시스템"
             />
           </div>
